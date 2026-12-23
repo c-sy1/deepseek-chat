@@ -1,0 +1,77 @@
+name: deepseek-chat
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: deepseek-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-deepseek_chat}
+      MYSQL_USER: ${MYSQL_USER:-deepseek}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-deepseek_pass}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - app-net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: deepseek-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-deepseek}:${MYSQL_PASSWORD:-deepseek_pass}@db:3306/${MYSQL_DATABASE:-deepseek_chat}?charset=utf8mb4
+      JWT_SECRET: ${JWT_SECRET:-please-change-me-on-deploy-32bytes}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL_FLASH: ${DEEPSEEK_MODEL_FLASH:-deepseek-flash}
+      DEEPSEEK_MODEL_PRO: ${DEEPSEEK_MODEL_PRO:-deepseek-v4-pro}
+      DEEPSEEK_MOCK: ${DEEPSEEK_MOCK:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      TZ: Asia/Shanghai
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-net
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: deepseek-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - app-net
+
+volumes:
+  mysql_data:
+
+networks:
+  app-net:
+    driver: bridge
