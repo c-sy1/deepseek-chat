@@ -1,0 +1,12 @@
+#!/bin/sh
+# 保护 main 分支：禁止在 main 上直接提交。
+# 所有开发必须基于 dev 新建 feature/* 分支，完成后合并回 dev，再通过 PR 合入 main。
+branch="$(git symbolic-ref --short HEAD 2>/dev/null)"
+
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+  echo "✖ 禁止在 $branch 分支直接提交。"
+  echo "  请基于 dev 新建 feature 分支：git checkout dev && git checkout -b feature/<name>"
+  exit 1
+fi
+
+exit 0
