@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 from .database import wait_for_db
-from .routers import auth, conversations, meta
+from .routers import auth, chat, conversations, meta
 
 settings = get_settings()
 
@@ -43,3 +43,4 @@ app.add_middleware(
 app.include_router(meta.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(conversations.router, prefix=settings.api_prefix)
+app.include_router(chat.router, prefix=settings.api_prefix)
