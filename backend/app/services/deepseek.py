@@ -236,6 +236,7 @@ async def stream_chat(
 
     messages: list[dict[str, str]] = [{"role": "system", "content": build_system_prompt()}]
     messages.extend(history)
+    user_message = {"role": "user", "content": question}
 
     if settings.deepseek_mock:
         if web_search and spec.web_search_mode == WEB_SEARCH_MODE_RAG:
@@ -266,6 +267,8 @@ async def stream_chat(
             yield _event("search", type="search_completed", sources=found)
             if found:
                 messages.append({"role": "system", "content": build_rag_system_message(found)})
+
+    messages.append(user_message)
 
     async for event in _real_stream(messages, spec, thinking, web_search):
         yield event
