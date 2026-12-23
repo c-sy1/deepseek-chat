@@ -1,0 +1,14 @@
+#!/bin/sh
+# 保护 main 分支：禁止直接向远程 main 推送，main 只能通过 Pull Request 合入。
+remote="$1"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "✖ 禁止直接推送 $remote_ref 到远程仓库 $remote。"
+      echo "  请推送 dev 分支后，在 GitHub 上创建 dev -> main 的 Pull Request。"
+      exit 1
+      ;;
+  esac
+done
+
+exit 0
